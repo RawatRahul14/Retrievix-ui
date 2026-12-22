@@ -1,32 +1,119 @@
-# React + TypeScript + Vite
+# Retrievix UI
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+### Frontend for Retrievix, an Agentic Knowledge Intelligence Platform
 
-Currently, two official plugins are available:
+Retrievix UI is the web frontend for [Retrievix](https://github.com/YOUR_USERNAME/Retrievix), an agentic Retrieval-Augmented Generation (RAG) platform designed for contextual document intelligence and conversational knowledge retrieval.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The interface provides a workspace for managing users, creating conversation sessions, interacting with the AI agent, and revisiting persistent conversations.
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Workspace Management:** View and manage user workspaces.
+- **Session Management:** Create and navigate between conversation sessions.
+- **AI Conversations:** Interact with the Retrievix backend through a conversational interface.
+- **Persistent Chat History:** Retrieve previous conversations and continue where you left off.
+- **Source-Aware Responses:** Display supporting sources and citations returned by the backend.
+- **API Integration:** Communicate with the Retrievix FastAPI backend through a centralized API client.
+- **Responsive Interface:** Modern interface built with React and Tailwind CSS.
 
-## Expanding the Oxlint configuration
+## Tech Stack
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+| Technology | Purpose |
+|---|---|
+| React 19 | UI framework |
+| TypeScript | Type safety |
+| Vite | Development and build tooling |
+| Tailwind CSS v4 | Styling |
+| React Markdown | Markdown rendering |
+| Vitest | Testing |
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Project Structure
+
+```text
+retrievix-ui/
+│
+├── src/
+│   ├── components/       # Reusable UI components
+│   ├── pages/            # Application pages
+│   ├── services/
+│   │   └── api/          # API client and endpoint definitions
+│   ├── config/           # Environment configuration
+│   └── ...
+│
+├── public/
+├── package.json
+├── vite.config.ts
+└── ...
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- Running Retrievix backend
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/retrievix-ui.git
+cd retrievix-ui
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+### Environment Configuration
+
+Create a `.env` file in the project root:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000
+VITE_API_TIMEOUT_MS=30000
+VITE_SESSIONS_PAGE_SIZE=25
+```
+
+The default API URL points to the local Retrievix backend.
+
+### Run Development Server
+
+```bash
+npm run dev
+```
+
+### Production Build
+
+```bash
+npm run build
+```
+
+## Backend Integration
+
+This frontend requires the Retrievix FastAPI backend to be running.
+
+The backend provides endpoints for:
+
+- User and workspace management
+- Session creation and retrieval
+- Message history retrieval
+- AI message generation
+
+The API client centralizes HTTP requests, error handling, request timeouts, and streaming response support.
+
+## AI-Assisted Development
+
+The frontend was designed and implemented using **Google Antigravity**.
+
+Antigravity was responsible for building the UI, including its component structure, page layouts, styling, and frontend experience.
+
+The frontend was subsequently integrated with the Retrievix backend API.
+
+## Related Project
+
+**[Retrievix](https://github.com/rawatrahul14/Retrievix)** - The backend platform powering the UI, including its agentic RAG pipeline, contextual memory, retrieval infrastructure, and conversational services.
