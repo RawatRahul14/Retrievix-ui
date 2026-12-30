@@ -62,3 +62,48 @@ export function validateUserId(
     normalized,
   };
 }
+
+export function validateNickname(rawInput: string): ValidationResult {
+  const normalized = rawInput.trim();
+  if (!normalized || normalized.length > 64) {
+    return { valid: false, error: 'Enter a nickname of 1–64 characters.', normalized };
+  }
+  return { valid: true, normalized };
+}
+
+export interface FileValidationResult {
+  valid: boolean;
+  error?: string;
+}
+
+const DEFAULT_MAX_PDF_SIZE_MB = 50;
+
+export function validateDocumentFile(
+  file: File,
+  maxSizeMb: number = DEFAULT_MAX_PDF_SIZE_MB,
+): FileValidationResult {
+  const nameLower = file.name.toLowerCase();
+  if (!nameLower.endsWith('.pdf')) {
+    return {
+      valid: false,
+      error: `Unsupported file "${file.name}". Retrievix currently supports PDF (.pdf) documents.`,
+    };
+  }
+
+  if (file.size <= 0) {
+    return {
+      valid: false,
+      error: `File "${file.name}" is empty.`,
+    };
+  }
+
+  const maxBytes = maxSizeMb * 1024 * 1024;
+  if (file.size > maxBytes) {
+    return {
+      valid: false,
+      error: `File "${file.name}" exceeds the ${maxSizeMb} MB size limit.`,
+    };
+  }
+
+  return { valid: true };
+}

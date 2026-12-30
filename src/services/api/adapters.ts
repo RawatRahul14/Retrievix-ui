@@ -2,10 +2,12 @@ import type {
   ChatMessage,
   CitationSource,
   ContextInfo,
+  DocumentSummary,
   MessageRole,
   PaginatedSessions,
   SendMessageResult,
   SessionSummary,
+  UploadDocumentResult,
   UserSummary,
 } from '../../types/domain';
 
@@ -48,6 +50,7 @@ export function normalizeUser(raw: unknown): UserSummary {
 
   return {
     userId,
+    ...(pickString(obj, 'nickname') ? { nickname: pickString(obj, 'nickname') } : {}),
     createdAt,
     sessionCount,
     metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
@@ -265,4 +268,74 @@ export function normalizeSendMessageResponse(
     assistantMessage,
     session,
   };
+}
+
+function normalizeDocumentStatus(
+  rawStatus: string | null,
+): DocumentSummary['status'] {
+  const lower = (rawStatus ?? '').toLowerCase();
+  if (lower === 'processing' || lower === 'pending' || lower === 'indexing') {
+    return 'processing';
+  }
+  if (lower === 'failed' || lower === 'error') {
+    return 'failed';
+  }
+  if (lower === 'ready' || lower === 'completed' || lower === 'indexed') {
+    return 'ready';
+  }
+  return undefined;
+}
+
+export function normalizeDocument(
+  raw: unknown,
+  fallbackUserId = '',
+  index = 0,
+): DocumentSummary {
+  const obj = asRecord(raw);
+  const filename =
+    pickString(obj, 'filename', 'name', 'title') ?? 'Untitled Document.pdf';
+  const id =
+    pickString(obj, 'document_id', 'documentId', 'id') ??
+    `doc-${fallbackUserId}-${index}`;
+  const userId = pickString(obj, 'user_id', 'userId') ?? fallbackUserId;
+  const fileType =
+    pickString(obj, 'file_type', 'fileType', 'mime_type') ??
+    (filename.split('.').pop()?.toLowerCase() || 'pdf');
+
+  return {
+    id,
+    userId,
+    filename,
+    fileType,
+    fileSize: pickNumber(obj, 'file_size', 'fileSize', 'size'),
+    chunkCount: pickNumber(obj, 'chunk_count', 'chunkCount', 'chunks'),
+    status: normalizeDocumentStatus(pickString(obj, 'status')),
+    createdAt: pickString(obj, 'created_at', 'createdAt'),
+  };
+}
+
+export function normalizeDocumentsResponse(
+  raw: unknown,
+  userId: string,
+): DocumentSummary[] {
+  if (Array.isArray(raw)) {
+    return raw.map((item, idx) => normalizeDocument(item, userId, idx));
+  }
+  const obj = asRecord(raw);
+  const list = obj.documents ?? obj.items ?? obj.data;
+  if (Array.isArray(list)) {
+    return list.map((item, idx) => normalizeDocument(item, userId, idx));
+  }
+  return [];
+}
+
+export function normalizeUploadDocumentResponse(
+  raw: unknown,
+  userId: string,
+): UploadDocumentResult {
+  const obj = asRecord(raw);
+  const docPayload = obj.document ?? raw;
+  const document = normalizeDocument(docPayload, userId);
+  const message = pickString(obj, 'message', 'detail') ?? undefined;
+  return { document, message };
 }

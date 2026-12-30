@@ -79,13 +79,22 @@ export async function apiRequest<T = unknown>(
   const { signal, didTimeout, cleanup } = combineSignals(options.signal, timeoutMs);
 
   try {
+    const isFormData =
+      typeof FormData !== 'undefined' && options.body instanceof FormData;
     const response = await fetch(url, {
       method,
       headers: {
         Accept: 'application/json',
-        ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(!isFormData && options.body !== undefined
+          ? { 'Content-Type': 'application/json' }
+          : {}),
       },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body:
+        options.body === undefined
+          ? undefined
+          : isFormData
+            ? (options.body as FormData)
+            : JSON.stringify(options.body),
       signal,
     });
 

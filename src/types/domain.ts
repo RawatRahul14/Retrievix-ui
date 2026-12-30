@@ -8,6 +8,7 @@ export interface SystemHealth {
 
 export interface UserSummary {
   userId: string;
+  nickname?: string | null;
   createdAt: string | null;
   sessionCount: number | null;
   metadata?: Record<string, unknown>;
@@ -67,4 +68,20 @@ export interface SendMessageResult {
   userMessage?: ChatMessage;
   assistantMessage: ChatMessage;
   session?: Partial<SessionSummary>;
+}
+
+export interface DocumentSummary {
+  id: string;
+  userId: string;
+  filename: string;
+  fileType: string;
+  fileSize?: number | null;
+  chunkCount?: number | null;
+  status?: 'ready' | 'processing' | 'failed';
+  createdAt: string | null;
+}
+
+export interface UploadDocumentResult {
+  document: DocumentSummary;
+  message?: string;
 }

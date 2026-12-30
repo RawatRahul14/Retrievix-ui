@@ -68,41 +68,19 @@ describe('LandingPage (Stage 1)', () => {
     ).toBeInTheDocument();
   });
 
-  it('validates duplicate user IDs and creates a new user via backend API', async () => {
-    vi.mocked(api.getUsers)
-      .mockResolvedValueOnce([
-        { userId: 'rahul', createdAt: null, sessionCount: 1 },
-      ])
-      .mockResolvedValueOnce([
-        { userId: 'rahul', createdAt: null, sessionCount: 1 },
-        { userId: 'researcher-2', createdAt: '2026-12-15T10:00:00Z', sessionCount: 0 },
-      ]);
+  it('creates a workspace using a nickname', async () => {
+    vi.mocked(api.getUsers).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ userId: 'generated-id', nickname: 'Rahul', createdAt: null, sessionCount: 0 }]);
     vi.mocked(api.createUser).mockResolvedValue({
-      userId: 'researcher-2',
-      createdAt: '2026-12-15T10:00:00Z',
-      sessionCount: 0,
+      userId: 'generated-id', nickname: 'Rahul', createdAt: null, sessionCount: 0,
     });
-
     render(<LandingPage onSelectUser={vi.fn()} />);
-    await screen.findByText('rahul');
-
-    fireEvent.click(screen.getByRole('button', { name: /create new user/i }));
-
-    const input = screen.getByLabelText('User ID');
-    fireEvent.change(input, { target: { value: 'rahul' } });
+    await screen.findByText('No workspaces found');
+    fireEvent.click(screen.getAllByRole('button', { name: /create new user/i })[0]);
+    const input = screen.getByLabelText('Nickname');
+    fireEvent.change(input, { target: { value: '  Rahul  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Workspace' }));
-
-    expect(
-      await screen.findByText('User ID "rahul" already exists.'),
-    ).toBeInTheDocument();
-    expect(api.createUser).not.toHaveBeenCalled();
-
-    fireEvent.change(input, { target: { value: 'researcher-2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Workspace' }));
-
-    await waitFor(() => {
-      expect(api.createUser).toHaveBeenCalledWith('researcher-2');
-    });
-    expect(await screen.findByText('researcher-2')).toBeInTheDocument();
+    await waitFor(() => expect(api.createUser).toHaveBeenCalledWith('Rahul'));
+    expect(await screen.findByText('Rahul')).toBeInTheDocument();
   });
 });

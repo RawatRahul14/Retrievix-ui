@@ -16,6 +16,7 @@ import { BrandMark } from '../common/BrandMark';
 
 interface SidebarProps {
   userId: string;
+  nickname?: string | null;
   sessions: SessionSummary[];
   activeSessionId: string | null;
   loadingSessions: boolean;
@@ -33,6 +34,7 @@ interface SidebarProps {
 
 export function Sidebar({
   userId,
+  nickname,
   sessions,
   activeSessionId,
   loadingSessions,
@@ -104,7 +106,7 @@ export function Sidebar({
                 className="truncate font-mono text-xs text-[#edeef0]"
                 title={userId}
               >
-                {userId}
+                {nickname || userId}
               </p>
             </div>
             <button

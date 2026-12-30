@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, UserPlus } from 'lucide-react';
 import {
   checkSystemHealth,
@@ -89,11 +89,6 @@ export function LandingPage({ onSelectUser }: LandingPageProps) {
       await fetchUsers();
     },
     [fetchUsers],
-  );
-
-  const existingUserIds = useMemo(
-    () => users.map((user) => user.userId),
-    [users],
   );
 
   return (
@@ -231,7 +226,6 @@ export function LandingPage({ onSelectUser }: LandingPageProps) {
 
       <CreateUserModal
         isOpen={isCreateModalOpen}
-        existingUserIds={existingUserIds}
         onClose={() => setIsCreateModalOpen(false)}
         onCreateUser={handleCreateUser}
       />

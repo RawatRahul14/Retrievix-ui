@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
-import { ApiError } from '../../services/api';
-import { validateUserId } from '../../utils/validation';
+import { validateNickname } from '../../utils/validation';
 
 interface CreateUserModalProps {
   isOpen: boolean;
-  existingUserIds: string[];
   onClose: () => void;
   onCreateUser: (userId: string) => Promise<void>;
 }
@@ -14,15 +12,13 @@ export function CreateUserModal(props: CreateUserModalProps) {
   if (!props.isOpen) return null;
   return (
     <CreateUserModalDialog
-      existingUserIds={props.existingUserIds}
-      onClose={props.onClose}
+          onClose={props.onClose}
       onCreateUser={props.onCreateUser}
     />
   );
 }
 
 function CreateUserModalDialog({
-  existingUserIds,
   onClose,
   onCreateUser,
 }: Omit<CreateUserModalProps, 'isOpen'>) {
@@ -52,9 +48,9 @@ function CreateUserModalDialog({
     event.preventDefault();
     if (isSubmitting) return;
 
-    const result = validateUserId(userId, existingUserIds);
+    const result = validateNickname(userId);
     if (!result.valid) {
-      setValidationError(result.error ?? 'Invalid User ID.');
+      setValidationError(result.error ?? 'Invalid nickname.');
       return;
     }
 
@@ -66,9 +62,7 @@ function CreateUserModalDialog({
       await onCreateUser(result.normalized);
       onClose();
     } catch (error) {
-      if (error instanceof ApiError && error.kind === 'conflict') {
-        setValidationError(`User ID "${result.normalized}" already exists.`);
-      } else if (error instanceof Error) {
+      if (error instanceof Error) {
         setSubmitError(error.message);
       } else {
         setSubmitError('Failed to create user workspace.');
@@ -100,8 +94,7 @@ function CreateUserModalDialog({
               Create New Workspace
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[#9ca3af]">
-              Initialize a dedicated user identifier in MongoDB for isolated
-              sessions and contextual memory.
+              Enter a nickname for this workspace. A unique ID will be generated automatically.
             </p>
           </div>
           <button
@@ -121,7 +114,7 @@ function CreateUserModalDialog({
               htmlFor="new-user-id"
               className="block text-xs font-medium uppercase tracking-wider text-[#9ca3af]"
             >
-              User ID
+              Nickname
             </label>
             <input
               ref={inputRef}
@@ -133,7 +126,7 @@ function CreateUserModalDialog({
                 if (validationError) setValidationError(null);
                 if (submitError) setSubmitError(null);
               }}
-              placeholder="e.g. rahul-research or 550e8400-e29b..."
+              placeholder="e.g. Rahul"
               autoComplete="off"
               spellCheck={false}
               disabled={isSubmitting}

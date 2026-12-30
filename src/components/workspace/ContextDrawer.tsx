@@ -3,6 +3,7 @@ import type { CitationSource, ContextInfo, SessionSummary } from '../../types/do
 
 interface ContextDrawerProps {
   isOpen: boolean;
+  embedded?: boolean;
   session: SessionSummary | null;
   sources: CitationSource[];
   activeContext: ContextInfo | null;
@@ -11,6 +12,7 @@ interface ContextDrawerProps {
 
 export function ContextDrawer({
   isOpen,
+  embedded = false,
   session,
   sources,
   activeContext,
@@ -18,29 +20,8 @@ export function ContextDrawer({
 }: ContextDrawerProps) {
   if (!isOpen) return null;
 
-  return (
-    <aside
-      aria-label="Contextual Information"
-      className="fixed inset-y-0 right-0 z-30 flex w-80 flex-col border-l border-white/8 bg-[#0f1115] shadow-2xl xl:static xl:z-auto xl:shadow-none animate-fade-in"
-    >
-      <div className="flex items-center justify-between border-b border-white/8 px-4 py-3.5">
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-[#d4b483]" />
-          <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#edeef0]">
-            Grounded Context
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close context panel"
-          className="rounded-md p-1 text-[#6b7280] transition-colors hover:bg-white/[0.06] hover:text-[#edeef0]"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      <div className="flex-1 space-y-5 overflow-y-auto p-4">
+  const content = (
+    <div className="flex-1 space-y-5 overflow-y-auto p-4">
         {(activeContext || session?.activeContextId) && (
           <section className="space-y-2">
             <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#6b7280]">
@@ -132,6 +113,35 @@ export function ContextDrawer({
           )}
         </section>
       </div>
+  );
+
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <aside
+      aria-label="Contextual Information"
+      className="fixed inset-y-0 right-0 z-30 flex w-80 flex-col border-l border-white/8 bg-[#0f1115] shadow-2xl xl:static xl:z-auto xl:shadow-none animate-fade-in"
+    >
+      <div className="flex items-center justify-between border-b border-white/8 px-4 py-3.5">
+        <div className="flex items-center gap-2">
+          <BookOpen className="h-4 w-4 text-[#d4b483]" />
+          <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#edeef0]">
+            Grounded Context
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close context panel"
+          className="rounded-md p-1 text-[#6b7280] transition-colors hover:bg-white/[0.06] hover:text-[#edeef0]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {content}
     </aside>
   );
 }

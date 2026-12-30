@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateUserId } from '../utils/validation';
+import { validateDocumentFile, validateUserId } from '../utils/validation';
 
 describe('validateUserId', () => {
   it('rejects empty and short IDs', () => {
@@ -27,5 +27,22 @@ describe('validateUserId', () => {
     expect(
       validateUserId('550e8400-e29b-41d4-a716-446655440000', []).valid,
     ).toBe(true);
+  });
+});
+
+describe('validateDocumentFile', () => {
+  it('accepts non-empty PDF files within size limit', () => {
+    const file = new File(['%PDF-1.4 content'], 'notes.pdf', {
+      type: 'application/pdf',
+    });
+    expect(validateDocumentFile(file)).toEqual({ valid: true });
+  });
+
+  it('rejects non-PDF files and empty files', () => {
+    const txt = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+    expect(validateDocumentFile(txt).valid).toBe(false);
+
+    const emptyPdf = new File([], 'empty.pdf', { type: 'application/pdf' });
+    expect(validateDocumentFile(emptyPdf).valid).toBe(false);
   });
 });

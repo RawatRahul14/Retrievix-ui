@@ -1,18 +1,22 @@
 import { env } from '../../config/env';
 import type {
   ChatMessage,
+  DocumentSummary,
   PaginatedSessions,
   SendMessageResult,
   SessionSummary,
   SystemHealth,
+  UploadDocumentResult,
   UserSummary,
 } from '../../types/domain';
 import {
+  normalizeDocumentsResponse,
   normalizeMessage,
   normalizeMessagesResponse,
   normalizePaginatedSessions,
   normalizeSendMessageResponse,
   normalizeSession,
+  normalizeUploadDocumentResponse,
   normalizeUser,
   normalizeUsersResponse,
 } from './adapters';
@@ -102,15 +106,15 @@ export async function getUsers(signal?: AbortSignal): Promise<UserSummary[]> {
  * Create User — registers a new user_id in MongoDB via backend API.
  */
 export async function createUser(
-  userId: string,
+  nickname: string,
   signal?: AbortSignal,
 ): Promise<UserSummary> {
   const raw = await apiRequest<unknown>(API_ENDPOINTS.users, {
     method: 'POST',
-    body: { user_id: userId.trim() },
+    body: { nickname: nickname.trim() },
     signal,
     contractHint:
-      'Expected POST /api/v1/users with { user_id } -> 201 { user_id, created_at?, session_count? } (409 on duplicate)',
+      'Expected POST /api/v1/users with { nickname } -> 201 { user_id, nickname, created_at?, session_count? }',
   });
   return normalizeUser(raw);
 }
@@ -294,4 +298,42 @@ async function readSseMessageStream(
   );
 
   return { assistantMessage };
+}
+
+/**
+ * Get User Documents — retrieves documents scoped to a single user.
+ */
+export async function getUserDocuments(
+  userId: string,
+  signal?: AbortSignal,
+): Promise<DocumentSummary[]> {
+  const raw = await apiRequest<unknown>(API_ENDPOINTS.userDocuments(userId), {
+    method: 'GET',
+    signal,
+    contractHint:
+      'Expected GET /api/v1/users/{userId}/documents -> { documents: DocumentSummary[] } or DocumentSummary[]',
+  });
+  return normalizeDocumentsResponse(raw, userId);
+}
+
+/**
+ * Upload User Document — uploads a PDF file scoped to a single user for ingestion.
+ */
+export async function uploadUserDocument(
+  userId: string,
+  file: File,
+  signal?: AbortSignal,
+): Promise<UploadDocumentResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const raw = await apiRequest<unknown>(API_ENDPOINTS.userDocuments(userId), {
+    method: 'POST',
+    body: formData,
+    signal,
+    timeoutMs: Math.max(env.apiTimeoutMs, 120000),
+    contractHint:
+      'Expected POST /api/v1/users/{userId}/documents (multipart/form-data with field "file") -> 201 { document_id, user_id, filename, file_type, chunk_count?, created_at? }',
+  });
+  return normalizeUploadDocumentResponse(raw, userId);
 }

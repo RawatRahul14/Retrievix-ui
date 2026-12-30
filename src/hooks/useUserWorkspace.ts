@@ -3,11 +3,18 @@ import { env } from '../config/env';
 import {
   createSession,
   getSessionMessages,
+  getUserDocuments,
   getUserSessions,
   isAbortError,
   sendMessage,
+  uploadUserDocument,
 } from '../services/api';
-import type { ChatMessage, SessionSummary } from '../types/domain';
+import type {
+  ChatMessage,
+  DocumentSummary,
+  SessionSummary,
+} from '../types/domain';
+import { validateDocumentFile } from '../utils/validation';
 
 function makeCacheKey(userId: string, sessionId: string): string {
   return `${userId}::${sessionId}`;
@@ -36,6 +43,15 @@ export interface UseUserWorkspaceResult {
   isSending: boolean;
   sendError: unknown;
 
+  documents: DocumentSummary[];
+  documentsLoaded: boolean;
+  loadingDocuments: boolean;
+  documentsError: unknown;
+  isUploadingDocument: boolean;
+  uploadingFilename: string | null;
+  uploadError: unknown;
+  lastUploadedDocument: DocumentSummary | null;
+
   refreshSessions: () => Promise<void>;
   loadMoreSessions: () => Promise<void>;
   selectSession: (sessionId: string) => Promise<void>;
@@ -43,6 +59,9 @@ export interface UseUserWorkspaceResult {
   sendPrompt: (content: string) => Promise<boolean>;
   retryLoadMessages: () => Promise<void>;
   clearSendError: () => void;
+  loadDocuments: (forceRefresh?: boolean) => Promise<void>;
+  uploadDocument: (file: File) => Promise<DocumentSummary | null>;
+  clearUploadStatus: () => void;
 }
 
 export function useUserWorkspace(
@@ -70,11 +89,23 @@ export function useUserWorkspace(
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState<unknown>(null);
 
+  const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [documentsLoaded, setDocumentsLoaded] = useState(false);
+  const [loadingDocuments, setLoadingDocuments] = useState(false);
+  const [documentsError, setDocumentsError] = useState<unknown>(null);
+  const [isUploadingDocument, setIsUploadingDocument] = useState(false);
+  const [uploadingFilename, setUploadingFilename] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<unknown>(null);
+  const [lastUploadedDocument, setLastUploadedDocument] =
+    useState<DocumentSummary | null>(null);
+
   // Per-user, per-session cache to avoid redundant message fetches
   const messageCacheRef = useRef<Map<string, ChatMessage[]>>(new Map());
   const sessionsAbortRef = useRef<AbortController | null>(null);
   const messagesAbortRef = useRef<AbortController | null>(null);
   const sendAbortRef = useRef<AbortController | null>(null);
+  const documentsAbortRef = useRef<AbortController | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const mountedUserRef = useRef(userId);
 
   // Strict user isolation reset when userId prop changes without remount
@@ -91,6 +122,14 @@ export function useUserWorkspace(
     setMessagesError(null);
     setIsSending(false);
     setSendError(null);
+    setDocuments([]);
+    setDocumentsLoaded(false);
+    setLoadingDocuments(false);
+    setDocumentsError(null);
+    setIsUploadingDocument(false);
+    setUploadingFilename(null);
+    setUploadError(null);
+    setLastUploadedDocument(null);
   }
 
   const updateActiveSession = useCallback(
@@ -216,6 +255,8 @@ export function useUserWorkspace(
     sessionsAbortRef.current?.abort();
     messagesAbortRef.current?.abort();
     sendAbortRef.current?.abort();
+    documentsAbortRef.current?.abort();
+    uploadAbortRef.current?.abort();
 
     const sessionsController = new AbortController();
     sessionsAbortRef.current = sessionsController;
@@ -283,6 +324,8 @@ export function useUserWorkspace(
       sessionsController.abort();
       messagesAbortRef.current?.abort();
       sendAbortRef.current?.abort();
+      documentsAbortRef.current?.abort();
+      uploadAbortRef.current?.abort();
     };
     // Intentionally scoped to userId transitions
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -448,6 +491,90 @@ export function useUserWorkspace(
     [activeSessionId, isSending, updateActiveSession, userId],
   );
 
+  const loadDocuments = useCallback(
+    async (forceRefresh = false) => {
+      if (loadingDocuments) return;
+      if (documentsLoaded && !forceRefresh && documentsError === null) return;
+
+      documentsAbortRef.current?.abort();
+      const controller = new AbortController();
+      documentsAbortRef.current = controller;
+
+      setLoadingDocuments(true);
+      setDocumentsError(null);
+
+      try {
+        const list = await getUserDocuments(userId, controller.signal);
+        if (controller.signal.aborted || mountedUserRef.current !== userId) {
+          return;
+        }
+        setDocuments(list);
+        setDocumentsLoaded(true);
+      } catch (error) {
+        if (!isAbortError(error) && mountedUserRef.current === userId) {
+          setDocumentsError(error);
+        }
+      } finally {
+        if (!controller.signal.aborted && mountedUserRef.current === userId) {
+          setLoadingDocuments(false);
+        }
+      }
+    },
+    [documentsError, documentsLoaded, loadingDocuments, userId],
+  );
+
+  const uploadDocument = useCallback(
+    async (file: File): Promise<DocumentSummary | null> => {
+      if (isUploadingDocument) return null;
+
+      const validation = validateDocumentFile(file);
+      if (!validation.valid) {
+        setUploadError(new Error(validation.error ?? 'Invalid document file.'));
+        setLastUploadedDocument(null);
+        return null;
+      }
+
+      uploadAbortRef.current?.abort();
+      const controller = new AbortController();
+      uploadAbortRef.current = controller;
+
+      setIsUploadingDocument(true);
+      setUploadingFilename(file.name);
+      setUploadError(null);
+      setLastUploadedDocument(null);
+
+      try {
+        const result = await uploadUserDocument(userId, file, controller.signal);
+        if (controller.signal.aborted || mountedUserRef.current !== userId) {
+          return null;
+        }
+        setDocuments((prev) => [
+          result.document,
+          ...prev.filter((doc) => doc.id !== result.document.id),
+        ]);
+        setDocumentsLoaded(true);
+        setLastUploadedDocument(result.document);
+        return result.document;
+      } catch (error) {
+        if (!isAbortError(error) && mountedUserRef.current === userId) {
+          setUploadError(error);
+        }
+        return null;
+      } finally {
+        if (!controller.signal.aborted && mountedUserRef.current === userId) {
+          setIsUploadingDocument(false);
+          setUploadingFilename(null);
+        }
+      }
+    },
+    [isUploadingDocument, userId],
+  );
+
+  const clearUploadStatus = useCallback(() => {
+    setUploadError(null);
+    setLastUploadedDocument(null);
+  }, []);
+
   const activeSession = useMemo(
     () => sessions.find((s) => s.sessionId === activeSessionId) ?? null,
     [sessions, activeSessionId],
@@ -466,6 +593,14 @@ export function useUserWorkspace(
     messagesError,
     isSending,
     sendError,
+    documents,
+    documentsLoaded,
+    loadingDocuments,
+    documentsError,
+    isUploadingDocument,
+    uploadingFilename,
+    uploadError,
+    lastUploadedDocument,
     refreshSessions: fetchInitialSessions,
     loadMoreSessions,
     selectSession,
@@ -473,5 +608,8 @@ export function useUserWorkspace(
     sendPrompt,
     retryLoadMessages,
     clearSendError: () => setSendError(null),
+    loadDocuments,
+    uploadDocument,
+    clearUploadStatus,
   };
 }

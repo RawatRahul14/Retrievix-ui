@@ -13,6 +13,8 @@
  * - GET    /api/v1/users/{userId}/sessions/{sessionId}
  * - GET    /api/v1/users/{userId}/sessions/{sessionId}/messages
  * - POST   /api/v1/users/{userId}/sessions/{sessionId}/messages
+ * - GET    /api/v1/users/{userId}/documents
+ * - POST   /api/v1/users/{userId}/documents
  */
 export const API_ENDPOINTS = {
   health: '/health',
@@ -26,4 +28,6 @@ export const API_ENDPOINTS = {
     `/api/v1/users/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(sessionId)}/messages`,
   sendMessage: (userId: string, sessionId: string) =>
     `/api/v1/users/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(sessionId)}/messages`,
+  userDocuments: (userId: string) =>
+    `/api/v1/users/${encodeURIComponent(userId)}/documents`,
 } as const;

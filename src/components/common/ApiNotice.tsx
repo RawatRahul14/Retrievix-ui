@@ -1,14 +1,21 @@
-import { AlertCircle, RefreshCw, Terminal } from 'lucide-react';
+import { AlertCircle, RefreshCw, Terminal, X } from 'lucide-react';
 import { ApiError } from '../../services/api';
 
 interface ApiNoticeProps {
   error: unknown;
   title?: string;
   onRetry?: () => void;
+  onDismiss?: () => void;
   compact?: boolean;
 }
 
-export function ApiNotice({ error, title, onRetry, compact = false }: ApiNoticeProps) {
+export function ApiNotice({
+  error,
+  title,
+  onRetry,
+  onDismiss,
+  compact = false,
+}: ApiNoticeProps) {
   const apiError = error instanceof ApiError ? error : null;
   const isIntegrationMissing = apiError?.kind === 'not_implemented';
 
@@ -52,15 +59,29 @@ export function ApiNotice({ error, title, onRetry, compact = false }: ApiNoticeP
             )}
           </div>
         </div>
-        {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-[#edeef0] transition-colors hover:bg-white/[0.08]"
-          >
-            <RefreshCw className="h-3 w-3" />
-            Retry
-          </button>
+        {(onRetry || onDismiss) && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-[#edeef0] transition-colors hover:bg-white/[0.08]"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Retry
+              </button>
+            )}
+            {onDismiss && (
+              <button
+                type="button"
+                onClick={onDismiss}
+                aria-label="Dismiss notice"
+                className="rounded-md p-1.5 text-[#6b7280] transition-colors hover:bg-white/[0.06] hover:text-[#edeef0]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

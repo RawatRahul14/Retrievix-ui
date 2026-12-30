@@ -21,10 +21,13 @@ export function UserListItem({ user, onSelect }: UserListItemProps) {
         <div className="flex items-center gap-2.5">
           <span className="h-2 w-2 shrink-0 rounded-full bg-[#d4b483]/70 transition-colors group-hover:bg-[#d4b483]" />
           <span className="truncate font-mono text-sm font-medium text-[#edeef0]">
-            {user.userId}
+            {user.nickname || user.userId}
           </span>
         </div>
 
+        {user.nickname && (
+          <p className="mt-1 pl-4.5 font-mono text-[10px] text-[#6b7280]">{user.userId}</p>
+        )}
         {(hasCreated || hasSessions) && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 pl-4.5 text-xs text-[#6b7280]">
             {hasCreated && (
